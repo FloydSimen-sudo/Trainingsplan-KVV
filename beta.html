@@ -522,12 +522,12 @@ function applyTPData(data){
 // betroffenen Gruppe; die Excel-Quelle bleibt unveraendert (Floyd wollte
 // bewusst seinen Namen statt des urspruenglichen Trainers sehen).
 const ROTATION_OVERRIDE = {
-  'U13 I': { '2026-09-16': 'Floyd', '2026-09-30': 'Floyd', '2026-11-25': 'Floyd', '2026-12-02': 'Floyd' },
+  'U13 I': { '2026-09-16': 'Floyd', '2026-09-30': 'Floyd', '2026-11-25': 'Floyd' },
   'U9':    { '2026-09-23': 'Floyd', '2026-10-21': 'Floyd', '2026-11-18': 'Floyd' },
   'U13II': { '2026-10-02': 'Floyd', '2026-11-06': 'Floyd', '2026-12-04': 'Floyd' },
   'U11II': { '2026-10-06': 'Floyd', '2026-10-09': 'Kathi', '2026-11-13': 'Floyd + Kathi', '2026-12-11': 'Floyd' },  // KW41: Floyd uebernimmt Di (statt Jo), Kathi Fr wie gewohnt (Floyd, 01.10.)
   'U15 II': { '2026-10-05': 'Jo' },  // KW41: Jo uebernimmt U15 II am Mo im Tausch (Floyd, 01.10.)
-  'U11I':  { '2026-10-16': 'Nemo', '2026-10-23': 'Floyd', '2026-11-27': 'Floyd' },  // Floyd 12.10.: Nemo trainiert am Fr 16.10. (Excel sagt noch 'Floyd (voraussichtlich)')
+  'U11I':  { '2026-10-16': 'Nemo', '2026-10-23': 'Floyd', '2026-12-18': 'Floyd' },  // Floyd 12.10.: Nemo trainiert am Fr 16.10. (Excel sagt noch 'Floyd (voraussichtlich)')
 };
 // Regulaere/r Trainer:in je Gruppe (fuer die Anzeige "Floyd statt X" in der
 // Rotation-Ansicht) -- Quelle: v9-Herleitung (build_rotation_pdf_v9.py).
@@ -561,9 +561,10 @@ const ROTATION_PLAN = {
     { kw: 45, range: '02.11.\u201308.11.', event: 'Mini Move Master', note:'Keine Übernahme am Mi 04.11. (Geburtstag); Fr 06.11. U13 II fällt aus (MMM)', entries: [] },
     { kw: 46, range: '09.11.\u201315.11.', event: 'Bouldery', entries: [ {group:'U11 II', gid:'U11II', day:'Fr', trainer:'Floyd', chip:'Floyd + Kathi (Floyd danach beim Yoga-Nachmittag)'} ] },
     { kw: 47, range: '16.11.\u201322.11.', event: 'A-Cup Innsbruck', note:'Keine \u00dcbernahme (Fr 20.11.: Hide-Workshop Z\u00fcrich)', entries: [ {group:'U9', gid:'U9', day:'Mi', trainer:'Floyd'} ] },
-    { kw: 48, range: '23.11.\u201329.11.', event: 'Niccolo Cup', entries: [ {group:'U13 I', gid:'U13 I', day:'Mi', trainer:'Floyd'}, {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd'} ] },
-    { kw: 49, range: '30.11.\u201306.12.', event: 'normal', entries: [ {group:'U13 I', gid:'U13 I', day:'Mi', trainer:'Floyd', chip:'Floyd statt Andi (Nachholtermin f\u00fcr 04.11.)'}, {group:'U13 II', gid:'U13II', day:'Fr', trainer:'Floyd'} ] },
+    { kw: 48, range: '23.11.\u201329.11.', event: 'Niccolo Cup', entries: [ {group:'U13 I', gid:'U13 I', day:'Mi', trainer:'Floyd'} ] },
+    { kw: 49, range: '30.11.\u201306.12.', event: 'normal', entries: [ {group:'U13 II', gid:'U13II', day:'Fr', trainer:'Floyd'} ] },
     { kw: 50, range: '07.12.\u201313.12.', event: 'Kombitraining', entries: [ {group:'U11 II', gid:'U11II', day:'Fr', trainer:'Floyd'} ] },
+    { kw: 51, range: '14.12.\u201320.12.', event: 'normal', entries: [ {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd'} ] },
   ]
 };
 
@@ -751,7 +752,7 @@ function dayHint(key, day){
   if(!key || key.indexOf('g:')!==0 || key==='g:SPOGY Gruppe') return '';
   return `<div class="noteBlock"><span class="l">Hinweis</span><span class="t trainerNote">${esc(DAY_HINTS[day.date])}</span></div>`;
 }
-const BT_BUILD = "28.11.2026, 21:19";
+const BT_BUILD = "28.11.2026, 21:50";
 
 const BT_COL = {Bouldern:'#0090c9', Lead:'#78b83f', Speed:'#c9a227'};
 const BT_UEB = 'https://kletternvorarlberg-my.sharepoint.com/:x:/g/personal/floyd_simen_klettern-vorarlberg_at/IQC9XgUg3engR7KFVrcHcok8AZ1cxB0C8wP0TQrGWXO8Y18?e=onBkcG';
