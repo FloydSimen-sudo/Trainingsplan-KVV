@@ -304,6 +304,8 @@
 .btChips{display:flex;gap:5px}
 .btChip{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 5px 7px;border-radius:10px;border:2px solid transparent;cursor:pointer;color:#000;text-align:left;font-family:Archivo,sans-serif;overflow:hidden}
 .btChip.sel{border-color:#000}
+.btChip .kws{display:flex;flex-direction:column;gap:3px;margin-top:3px;width:100%}
+.btChip .k{font:600 8.5px/1.2 Archivo,sans-serif;overflow-wrap:break-word;hyphens:auto;padding-top:3px;border-top:1px solid rgba(0,0,0,.18)}
 .btChip .dw{font:700 10px/1 'Roboto Mono',monospace}
 .btChip .dm{font:800 13px/1.1 Archivo,sans-serif}
 .btChip .ct{font:500 8.5px/1.2 Archivo,sans-serif;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;hyphens:auto}
@@ -752,7 +754,7 @@ function dayHint(key, day){
   if(!key || key.indexOf('g:')!==0 || key==='g:SPOGY Gruppe') return '';
   return `<div class="noteBlock"><span class="l">Hinweis</span><span class="t trainerNote">${esc(DAY_HINTS[day.date])}</span></div>`;
 }
-const BT_BUILD = "01.12.2026, 11:48";
+const BT_BUILD = "01.12.2026, 13:50";
 
 const BT_COL = {Bouldern:'#0090c9', Lead:'#78b83f', Speed:'#c9a227'};
 const BT_UEB = 'https://kletternvorarlberg-my.sharepoint.com/:x:/g/personal/floyd_simen_klettern-vorarlberg_at/IQC9XgUg3engR7KFVrcHcok8AZ1cxB0C8wP0TQrGWXO8Y18?e=onBkcG';
@@ -780,6 +782,12 @@ function btCard(e){
     + ((hw && hw.length) ? '<ul>'+hw.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>' : '')
     + '</div>';
 }
+function btKw(n){ let t = String(n||'').split(/\s+(?:->|–|—)\s+|\s*\(/)[0].trim(); if(t.length>38) t = t.slice(0,36).replace(/\s+\S*$/,'')+'…'; return t; }
+function btKwList(dd){
+  const seen = [];
+  (dd.sessions||[]).forEach(s=>(s.cats||[]).forEach(c=>(c.items||[]).forEach(it=>{ if(it.pause) return; const k = btKw(btName(it)); if(k && seen.indexOf(k)<0) seen.push(k); })));
+  return seen.length ? '<span class="kws">'+seen.map(k=>'<span class="k">'+esc(k)+'</span>').join('')+'</span>' : '';
+}
 function renderEinheitDayBeta(view, isSolo, key, hasSource, srcInfo){
   if(!hasSource) return '<div class="empty"><div class="t1">Keine Daten hinterlegt</div><div class="t2">'+esc(srcInfo)+'</div></div>';
   const plan = (D.PLANS[key] || {})[state.year + '-' + state.kw] || null;
@@ -796,7 +804,7 @@ function renderEinheitDayBeta(view, isSolo, key, hasSource, srcInfo){
     const wks = btWkDay(key, dd.date);
     const sts = btWkDay(key, dd.date, 'sonst');
     const wkTag = (wks.length ? '<span class="wk">WK '+esc(wks.map(e=>e.ort!=='-'?e.ort:e.name).join(', '))+'</span>' : '') + (sts.length ? '<span class="wk st">'+esc(sts.map(e=>e.name).join(', '))+'</span>' : '');
-    return '<button class="btChip'+(i===di?' sel':'')+'" data-act="day" data-i="'+i+'" style="background:'+col+(cx?';color:#000':'')+'"><span class="dw">'+esc((dd.dow||'').slice(0,2).toUpperCase())+'</span><span class="dm">'+esc(dd.dom)+'</span>'+(dd.selbst?'<span class="wk st">Selbstständig</span>':'')+(dd.cancel?'<span class="wk" style="background:#fff;color:#333">ENTFÄLLT</span>':'')+wkTag+(main?'<span class="ct">'+esc(main)+'</span>':'')+'</button>';
+    return '<button class="btChip'+(i===di?' sel':'')+'" data-act="day" data-i="'+i+'" style="background:'+col+(cx?';color:#000':'')+'"><span class="dw">'+esc((dd.dow||'').slice(0,2).toUpperCase())+'</span><span class="dm">'+esc(dd.dom)+'</span>'+(dd.selbst?'<span class="wk st">Selbstständig</span>':'')+(dd.cancel?'<span class="wk" style="background:#fff;color:#333">ENTFÄLLT</span>':'')+wkTag+(isSolo ? btKwList(dd) : (main?'<span class="ct">'+esc(main)+'</span>':''))+'</button>';
   }).join('');
   let body = '';
   if(day){
