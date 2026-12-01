@@ -145,7 +145,7 @@ function renderEinheitDayBeta(view, isSolo, key, hasSource, srcInfo){
   const chips = days.map((dd,i)=>{
     const cx = dd.cancel && !dd.cancel.p;
     const col = cx ? '#9aa3a9' : (BT_COL[dd.ortType] || '#dfe5e9');
-    const main = btItems(dd, BT_H1).concat(btItems(dd, BT_H2)).filter(e=>!e.it.pause).map(e=>btName(e.it)).slice(0,4).join(' · ');
+    const main = btItems(dd, BT_H1).concat(btItems(dd, BT_H2)).filter(e=>!e.it.pause).map(e=>btName(e.it)).join(' · ');
     const wks = btWkDay(key, dd.date);
     const sts = btWkDay(key, dd.date, 'sonst');
     const wkTag = (wks.length ? '<span class="wk">WK '+esc(wks.map(e=>e.ort!=='-'?e.ort:e.name).join(', '))+'</span>' : '') + (sts.length ? '<span class="wk st">'+esc(sts.map(e=>e.name).join(', '))+'</span>' : '');
@@ -212,7 +212,7 @@ function renderEinheitBeta(view, isSolo, key, hasSource, srcInfo){
       else {
         const col = BT_COL[dd.ortType] || '#9aa3a9';
         const names = btItems(dd, BT_H1).concat(btItems(dd, BT_H2)).filter(x=>!x.it.pause).map(x=>btName(x.it));
-        if(names.length) names.slice(0,2).forEach(n=>{ bars += '<span class="btBar" style="background:'+col+'">'+esc(n)+'</span>'; });
+        if(names.length) names.forEach(n=>{ bars += '<span class="btBar" style="background:'+col+'">'+esc(n)+'</span>'; });
         else if(dd.sessions && dd.sessions.length) bars += '<span class="btBar" style="background:'+col+'">'+esc(dd.ort || 'Training')+'</span>';
         else if(dd.selbst) bars += '<span class="btBar self">Selbstständig</span>';
       }

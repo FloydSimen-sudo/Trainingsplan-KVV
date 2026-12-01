@@ -459,6 +459,9 @@ def compose(path, make_item, cal, today=None, pause=True, disc=None):
                'sonstiges': None, 'sessions': sessions, 'doku': None, 'notiz': None}
         if ortType:
             day['ortType'] = ortType
+        for _e in evs:
+            if _e.get('o'):
+                day['ort'] = day['ortX'] = _e['o']
         if evs:
             day['zeit'] = ' · '.join(windows)
             day['trainer'] = ' · '.join(trainers)
@@ -491,8 +494,9 @@ def compose(path, make_item, cal, today=None, pause=True, disc=None):
                     _m = _orte.match(_it.get('ex') or '')
                     if _m and _m.group(1).strip() and not re.search(r'(z\.\s?B\.|ev\.|evtl\.|oder|in|im|bei|nach)\s*$', _m.group(1).strip(), re.I):
                         _it['ex'] = _m.group(1).strip()
-                        day['ortX'] = ORT_CANON.get(_m.group(2).lower(), _m.group(2))
-                        day['ort'] = day['ortX']
+                        if not day.get('ortX'):   # Ort aus dem Kalendertitel (z. B. 'ggf in Vaduz') hat Vorrang
+                            day['ortX'] = ORT_CANON.get(_m.group(2).lower(), _m.group(2))
+                            day['ort'] = day['ortX']
         # Kopfzeilen: Fels / Deload / Ferien als Hinweis
         wk = weeks.setdefault('%d-%d' % (y, kw), {'days': {}, 'year': y, 'kw': kw})
         wk['days'][wd - 1] = day

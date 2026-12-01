@@ -44,7 +44,11 @@ for d,s,e,c,t in rows:
     rest=re.sub(r'\(.*\)','',rest).strip()
     if 'Rotation' in rest: x=('Rotation'+(', '+x if x else '')); rest=rest.replace('Rotation','').strip()
     if 'selbst' in rest.lower(): x='selbstständig'; rest=''
-    add(key,d,{'s':s,'e':e,'t':rest,'x':x,'c':c},col.get(c))
+    ent={'s':s,'e':e,'t':rest,'x':x,'c':c}
+    om=re.search(r'\s*[-\u2013]\s*(ggf\.?|evtl\.?)?\s*in\s+([A-Z\u00c4\u00d6\u00dc][\w\u00e4\u00f6\u00fc\u00df]+)\s*$',rest)
+    if om:   # z. B. "Floyd - ggf in Vaduz": Ort im Titel = Trainingsort (ggf. = vorbehaltlich)
+        ent['o']=om.group(2)+(' (ggf.)' if om.group(1) else ''); ent['t']=rest[:om.start()].strip()
+    add(key,d,ent,col.get(c))
 json.dump(g,open('gruppen_kalender.json','w'),ensure_ascii=False,indent=1)
 json.dump(o,open('ort_kalender.json','w'),ensure_ascii=False,indent=1)
 json.dump(ef,open('entfaellt_kalender.json','w'),ensure_ascii=False,indent=1)
