@@ -525,6 +525,44 @@ def load_forms_doku(path, valid_names):
         by_name.setdefault(real_name, []).append(rec)
     return by_name, unmatched
 
+def build_load_weeks(plans, season_stats, doku):
+    """Load-Verlauf (Floyd 02.12.2026): NUR dokumentierte Werte (Load-Zelle bzw. dokumentierte Intensitaet x
+    dokumentierte Dauer), nie geplante/geschaetzte. Quellen: alte Einheitenplanung 25/26 (Wochenwerte),
+    Einheitenplanung 26_27-Doku-Zeilen und Forms-Trainingsdoku (Tageswerte). -> {Name: [[jahr, kw, load|None, dokuTage]]}"""
+    out = {}
+    names = set(k[2:] for k in plans if k.startswith('a:')) | set(doku.keys())
+    for n in names:
+        wk = {}
+        old = ((season_stats.get('25/26') or {}).get('a:' + n) or {}).get('weeks') or []
+        for w in old:
+            if w.get('days') or (w.get('load') or 0) > 0:
+                ld = w['load'] if (w.get('load') or 0) > 0 else None
+                wk[(w['year'], w['kw'])] = [ld, w.get('days') or 0]
+        byday = {}
+        for wv in (plans.get('a:' + n) or {}).values():
+            for d in wv.get('days', []):
+                dk = d.get('doku')
+                if d.get('date') and dk:
+                    byday[d['date']] = dk.get('load')
+        for dt, r in (doku.get(n) or {}).items():
+            if dt not in byday or byday[dt] is None:
+                byday[dt] = r.get('load')
+        new = {}
+        for dt, ld in byday.items():
+            try:
+                y, k, _ = date.fromisoformat(dt).isocalendar()
+            except Exception:
+                continue
+            e = new.setdefault((y, k), [None, 0])
+            e[1] += 1
+            if isinstance(ld, (int, float)):
+                e[0] = round((e[0] or 0) + ld, 1)
+        wk.update(new)
+        if wk:
+            out[n] = [[y, k, v[0], v[1]] for (y, k), v in sorted(wk.items())]
+    return out
+
+
 def build_doku_by_day(forms_by_athlete):
     """Doku-Tab (Floyd 02.12.2026): {Name: {Datum: {mot,eb,ee,fitness,dur,load,umsetzung,ungeplant,notiz,sessions}}}
     direkt aus 'Trainingsdoku KVV.xlsx' -- komplette Saison ab dem ersten Eintrag."""
@@ -2585,7 +2623,8 @@ def main():
         'SEASON_STATS': SEASON_STATS,
         'SEASON_LABEL': SEASON_LABEL,
         'SEASONS': SEASONS,
-        'DOKU': build_doku_by_day(FORMS_BY_ATHLETE),
+        'DOKU': (_DOKU := build_doku_by_day(FORMS_BY_ATHLETE)),
+        'LOADW': build_load_weeks(PLANS, SEASON_STATS, _DOKU),
         'DOKU_START': DOKU_QUOTE_START,
     }
 

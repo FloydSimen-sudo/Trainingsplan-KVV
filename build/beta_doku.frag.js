@@ -86,5 +86,62 @@ function renderDokuBeta(view, key){
   }
   return '<div id="btCalWrap"><div class="btCalHead"><button class="navBtn" data-bt="prev">‹</button><div class="btCalTitle">'+BT_MON[m]+' '+y+'</div><button class="navBtn" data-bt="next">›</button></div>'
     + '<div class="btCalGrid btCalDow">'+BT_DOW.map(x=>'<span>'+x+'</span>').join('')+'</div>'
-    + '<div class="btCalGrid">'+cells+'</div>' + btQuoteSolo(key, name) + '</div>';
+    + '<div class="btCalGrid">'+cells+'</div>' + btQuoteSolo(key, name) + btLoadChart(name, key) + '</div>';
+}
+
+// ---- Load-Verlauf letzte 12 Monate, nur dokumentierte Werte (Floyd, 02.12.2026) ----
+function btShortEv(n){ return String(n||'').replace(/\(.*?\)/g,'').replace(/\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?:\s*[-–]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?)?/g,'').replace(/\?/g,'').trim().slice(0,24); }
+function btLoadChart(name, key){
+  const rows = (D.LOADW && D.LOADW[name]) || [];
+  const DAY = 864e5, now = new Date(); const tNow = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const curMon = isoWeekMonday(getISOWeek(new Date(tNow)).year, getISOWeek(new Date(tNow)).kw).getTime();
+  const t0 = curMon - 52*7*DAY, t1 = curMon;
+  const pts = rows.map(r=>({t:isoWeekMonday(r[0], r[1]).getTime(), load:r[2], days:r[3]})).filter(p=>p.t>=t0 && p.t<=t1);
+  const W = 560, H = 250, pl = 34, pr = 34, pt = 100, axY = 212;
+  const X = t=>pl + (t-t0)/(t1-t0)*(W-pl-pr);
+  const withLoad = pts.filter(p=>typeof p.load==='number');
+  const mx = Math.max(1, ...withLoad.map(p=>p.load));
+  const Y = v=>pt + (1 - v/mx)*(axY-pt);
+  let path = '', prev = null;
+  pts.sort((a,b)=>a.t-b.t).forEach(p=>{
+    if(typeof p.load !== 'number'){ prev = null; return; }
+    const gap = !prev || (p.t - prev.t) > 7*DAY + 3600e3;
+    path += (gap ? 'M' : 'L') + X(p.t).toFixed(1) + ' ' + Y(p.load).toFixed(1) + ' ';
+    prev = p;
+  });
+  const dots = withLoad.map(p=>'<circle cx="'+X(p.t).toFixed(1)+'" cy="'+Y(p.load).toFixed(1)+'" r="2.6" fill="#00578a"><title>KW '+getISOWeek(new Date(p.t)).kw+': Load '+p.load+' ('+p.days+' Doku-Tage)</title></circle>').join('');
+  const noLoad = pts.filter(p=>typeof p.load!=='number' && p.days>0).map(p=>'<rect x="'+(X(p.t)-2).toFixed(1)+'" y="'+(axY-5)+'" width="4" height="5" rx="1" fill="#E8A33D"><title>KW '+getISOWeek(new Date(p.t)).kw+': Doku ohne Dauer/Intensität</title></rect>').join('');
+  // Monate
+  let mt = ''; const MS = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+  const d0 = new Date(t0);
+  for(let i=0;i<=13;i++){
+    const tm = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth()+i, 1); if(tm<t0 || tm>t1+6*DAY) continue;
+    const m = new Date(tm).getUTCMonth(), x = X(tm);
+    mt += '<line x1="'+x.toFixed(1)+'" y1="'+axY+'" x2="'+x.toFixed(1)+'" y2="'+(axY+4)+'" stroke="#9aa3a9" stroke-width=".8"/><text x="'+(x+2).toFixed(1)+'" y="'+(axY+14)+'" font-size="9" fill="#5b6a73">'+MS[m]+(m===0?' '+new Date(tm).getUTCFullYear():'')+'</text>';
+  }
+  // Events: WK laut Jahresplan, Trainingslager/Fels, Testungen
+  const ev = []; const jp = D.JAHRESPLAN2027 ? D.JAHRESPLAN2027[key] : null;
+  if(jp){
+    (jp.wk||[]).forEach(w=>{ const t = Date.parse(w.date+'T00:00:00Z'); ev.push({t, n:btShortEv(w.name)||'WK', c:'#d6262b'}); });
+    [['fels','#3a7d44'],['test','#00578a'],['sonst','#7a858c']].forEach(([tk,c])=>((jp.tracks||{})[tk]||[]).forEach(b=>{ const w = jp.weeks[b.s]; if(w && b.t) ev.push({t:Date.parse(w.mon+'T00:00:00Z'), n:btShortEv(b.t), c}); }));
+  }
+  let evs = ''; const grp = [];
+  ev.filter(e=>e.t>=t0 && e.t<=t1+6*DAY).sort((a,b)=>a.t-b.t).forEach(e=>{
+    const x = X(Math.min(e.t, t1));
+    evs += '<line x1="'+x.toFixed(1)+'" y1="'+axY+'" x2="'+x.toFixed(1)+'" y2="'+(pt-8)+'" stroke="'+e.c+'" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>';
+    const g = grp[grp.length-1];
+    if(g && x - g.x < 11){ if(g.n.indexOf(e.n)<0) g.n.push(e.n); } else grp.push({x, n:[e.n], c:e.c});
+  });
+  grp.forEach(g=>{ evs += '<text transform="translate('+(g.x+2).toFixed(1)+','+(pt-10)+') rotate(-60)" font-size="8.5" font-weight="600" fill="'+g.c+'">'+esc(g.n.join(' · ').slice(0,30))+'</text>'; });
+  const svg = '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Load-Verlauf" style="display:block;min-width:460px;width:100%;height:auto;overflow:visible">'
+    + '<line x1="'+pl+'" y1="'+axY+'" x2="'+(W-pr)+'" y2="'+axY+'" stroke="#c9d2d8"/>'
+    + '<line x1="'+pl+'" y1="'+pt+'" x2="'+(W-pr)+'" y2="'+pt+'" stroke="#eef2f4"/>'
+    + '<text x="'+(pl-4)+'" y="'+(pt+3)+'" font-size="9" text-anchor="end" fill="#5b6a73">'+Math.round(mx)+'</text>'
+    + '<text x="'+(pl-4)+'" y="'+axY+'" font-size="9" text-anchor="end" fill="#5b6a73">0</text>'
+    + mt + evs + (path ? '<path d="'+path+'" fill="none" stroke="#00578a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>' : '') + dots + noLoad + '</svg>';
+  const nW = withLoad.length, nDoc = pts.filter(p=>p.days>0).length;
+  return '<div class="btQuote"><div class="btQH"><span>Load-Verlauf</span><span class="r">letzte 12 Monate</span></div>'
+    + (nW ? '' : '<div class="btQF"><b>Noch keine dokumentierten Load-Werte</b> in den letzten 12 Monaten.</div>')
+    + '<div class="btLoadScroll">'+svg+'</div>'
+    + '<div class="btQF">Wochen-Load nur aus der Trainingsdoku (Intensität × Dauer bzw. eingetragener Load) – nichts aus dem Trainingsplan geschätzt. '+nW+' Wochen mit Load, '+nDoc+' Wochen mit Doku. Orange Marke = Doku ohne Dauer/Intensität, Lücke = keine Doku. Gestrichelt: Wettkämpfe (rot), Trainingslager/Fels (grün), Testungen (blau), Sonstiges (grau) laut Jahresplan.</div></div>';
 }

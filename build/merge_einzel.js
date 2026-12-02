@@ -77,6 +77,7 @@ for(const f of ['JAHRESPLAN_GROUP','JAHRESPLAN_GROUP_SOURCE']) if(cur[f]){prev[f
 }
 prev.EXHOW=Object.assign(prev.EXHOW||{},cur.EXHOW||{});
 if(cur.DOKU){prev.DOKU=cur.DOKU;prev.DOKU_START=cur.DOKU_START;}
+if(cur.LOADW) prev.LOADW=cur.LOADW;
 const _p=n=>String(n).padStart(2,'0');
 {const f=new Intl.DateTimeFormat('de-AT',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).reduce((o,x)=>(o[x.type]=x.value,o),{});
 prev.GENERATED=f.day+'.'+f.month+'.'+f.year+', '+f.hour+':'+f.minute;}
