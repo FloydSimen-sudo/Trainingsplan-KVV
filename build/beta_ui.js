@@ -157,7 +157,7 @@ function renderEinheitDayBeta(view, isSolo, key, hasSource, srcInfo){
     const wks = btWkDay(key, dd.date);
     const sts = btWkDay(key, dd.date, 'sonst');
     const wkTag = (wks.length ? '<span class="wk">WK '+esc(wks.map(e=>e.ort!=='-'?e.ort:e.name).join(', '))+'</span>' : '') + (sts.length ? '<span class="wk st">'+esc(sts.map(e=>e.name).join(', '))+'</span>' : '');
-    return '<button class="btChip'+(i===di?' sel':'')+'" data-act="day" data-i="'+i+'" style="background:'+col+(cx?';color:#000':'')+'"><span class="dw">'+esc((dd.dow||'').slice(0,2).toUpperCase())+'</span><span class="dm">'+esc(dd.dom)+'</span>'+(dd.selbst?'<span class="wk st">Selbstständig</span>':'')+(dd.cancel?'<span class="wk" style="background:#fff;color:#333">ENTFÄLLT</span>':'')+wkTag+(isSolo ? btKwList(dd) : (main?'<span class="ct">'+esc(main)+'</span>':''))+'</button>';
+    return '<button class="btChip'+(i===di?' sel':'')+'" data-act="day" data-i="'+i+'" style="background:'+col+(cx?';color:#000':'')+'"><span class="dw">'+esc((dd.dow||'').slice(0,2).toUpperCase())+'</span><span class="dm">'+esc(dd.dom)+'</span>'+(dd.selbst?'<span class="wk st">Selbstständig</span>':'')+(dd.cancel?'<span class="wk" style="background:#fff;color:#333">ENTFÄLLT</span>':'')+wkTag+(main?'<span class="ct">'+esc(main)+'</span>':'')+'</button>';
   }).join('');
   let body = '';
   if(day){
@@ -229,7 +229,7 @@ function renderEinheitBeta(view, isSolo, key, hasSource, srcInfo){
   }
   return '<div id="btCalWrap"><div class="btCalHead"><button class="navBtn" data-bt="prev">‹</button><div class="btCalTitle">'+BT_MON[m]+' '+y+'</div><button class="navBtn" data-bt="next">›</button></div>'
     + '<div class="btCalGrid btCalDow">'+BT_DOW.map(x=>'<span>'+x+'</span>').join('')+'</div>'
-    + '<div class="btCalGrid">'+cells+'</div></div>';
+    + '<div class="btCalGrid">'+cells+'</div>' + ((key==='g:U15I' || key==='g:U15 II') ? btQuoteGroup(key, key.slice(2)) : '') + '</div>';
 }
 function btHomeZoom(){
   if(window.__btZoomWired) return; window.__btZoomWired = true;
@@ -278,6 +278,22 @@ function btPost(){
         state.btRect = {x:r.left, y:r.top, w:r.width, h:r.height};
         state.btZoom = 'in';
         setState({einMode:'day', year:parseInt(kk[0],10), kw:parseInt(kk[1],10), day:e.i, weekView:'tage'});
+      } else if(a==='dcal'){
+        const iso = el.getAttribute('data-iso');
+        if(!btDokuOf(state.view && state.view.id)[iso]) return;
+        const r = el.getBoundingClientRect();
+        state.btRect = {x:r.left, y:r.top, w:r.width, h:r.height}; state.btZoom = 'in';
+        setState({dokMode:'day', dokIso:iso});
+      } else if(a==='dback'){
+        const w = document.getElementById('btDayWrap'); let r = state.btRect;
+        if(!r){ const bb = el.getBoundingClientRect(); r = {x:bb.left, y:bb.top, w:bb.width, h:bb.height}; }
+        const iso = state.dokIso || '';
+        const done = ()=>{ state.btZoom = 'out'; const p = iso ? {calY:parseInt(iso.slice(0,4),10), calM:parseInt(iso.slice(5,7),10)-1} : {}; setState(Object.assign({dokMode:'cal'}, p)); };
+        if(w && w.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){
+          const b = w.getBoundingClientRect(); w.style.transformOrigin = '0 0';
+          const an = w.animate([{transform:'none',opacity:1},{transform:'translate('+(r.x-b.left)+'px,'+(r.y-b.top)+'px) scale('+(r.w/b.width)+','+Math.min(1,r.h/b.height)+')',opacity:0}], {duration:320, easing:'cubic-bezier(.5,0,.75,0)'});
+          an.onfinish = done;
+        } else done();
       } else if(a==='back'){
         const w = document.getElementById('btDayWrap'); let r = state.btRect;
         if(!r){ const bb = el.getBoundingClientRect(); r = {x:bb.left, y:bb.top, w:bb.width, h:bb.height}; }
@@ -324,11 +340,11 @@ function apply(html) {
     if (n !== 1) throw new Error('beta_ui: ' + n + 'x gefunden: ' + a.slice(0, 60));
     html = html.replace(a, () => b);
   };
-  rep('</style>', CSS + '.btBack{display:inline-flex;align-items:center;gap:4px;margin:2px 0 10px;padding:8px 14px;border:0;border-radius:10px;background:#000;color:#fff;font:700 13px/1 Archivo,sans-serif;cursor:pointer}\n.btCalHead{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}\n.btCalTitle{font:800 22px/1 Archivo,sans-serif;letter-spacing:.2px}\n.btCalGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}\n.btCalDow span{text-align:center;font:700 11px/1 Archivo,sans-serif;color:#7a858c;padding:4px 0}\n.btCal0{min-height:92px}\n.btCal{min-height:92px;min-width:0;display:flex;flex-direction:column;gap:2px;align-items:stretch;padding:4px 2px 3px;border:1px solid #e3e8ec;border-radius:8px;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden}\n.btCal:not(.has){opacity:.55;cursor:default}\n.btCal .dn{font:700 12px/1 Archivo,sans-serif;padding:0 3px 2px}\n.btCal.today .dn{display:inline-flex;align-self:flex-start;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;border:2px solid #f08a00;padding:0}\n.btBar{display:block;font:600 8px/1.15 Archivo,sans-serif;color:#fff;background:#9aa3a9;border-radius:3px;padding:2px 3px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;hyphens:auto}\n.btBar.wk{background:#d6262b}.btBar.cx{background:#9aa3a9;color:#000}.btBar.self{background:#000}\n' + '</style>');
-  rep('function renderWochenplan(', 'const BT_BUILD = ' + JSON.stringify(viennaStamp()) + ';\n' + JS + require('fs').readFileSync(__dirname + '/beta_wk.frag.js', 'utf8') + require('fs').readFileSync(__dirname + '/beta_jz.frag.js', 'utf8') + require('fs').readFileSync(__dirname + '/beta_spogy.frag.js', 'utf8') + '\nfunction renderWochenplan(');
+  rep('</style>', CSS + '.btChk{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px}\n.btChk svg{width:42px;height:42px}\n.btQuote{margin-top:16px;padding:14px;border-radius:16px;background:#fff;border:1px solid #e3e8ec;display:flex;flex-direction:column;gap:10px}\n.btQH{display:flex;justify-content:space-between;align-items:baseline;font:800 15px/1.2 Archivo,sans-serif}\n.btQH .r{font:600 10px/1 "Roboto Mono",monospace;color:#7a858c}\n.btQRow .t{display:flex;justify-content:space-between;gap:8px;font:600 13px/1.3 Archivo,sans-serif;margin-bottom:5px}\n.btQRow .c{font:600 11px/1.3 "Roboto Mono",monospace;white-space:nowrap}\n.btQRow .bar{height:10px;border-radius:5px;background:#e9eef1;overflow:hidden}\n.btQRow .bar div{height:100%;border-radius:5px;background:#7ed957}\n.btQF{font:400 11px/1.4 Archivo,sans-serif;color:#5b6a73}\n.btTag{font:700 10px/1 Archivo,sans-serif;padding:5px 8px;border-radius:8px;background:#E8A33D;color:#000;white-space:nowrap}\n.btTag.ok{background:#7ed957}.btTag.no{background:#d6262b;color:#fff}\n.btDokNote .t{white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}\n.btBack{display:inline-flex;align-items:center;gap:4px;margin:2px 0 10px;padding:8px 14px;border:0;border-radius:10px;background:#000;color:#fff;font:700 13px/1 Archivo,sans-serif;cursor:pointer}\n.btCalHead{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}\n.btCalTitle{font:800 22px/1 Archivo,sans-serif;letter-spacing:.2px}\n.btCalGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}\n.btCalDow span{text-align:center;font:700 11px/1 Archivo,sans-serif;color:#7a858c;padding:4px 0}\n.btCal0{min-height:92px}\n.btCal{min-height:92px;min-width:0;display:flex;flex-direction:column;gap:2px;align-items:stretch;padding:4px 2px 3px;border:1px solid #e3e8ec;border-radius:8px;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden}\n.btCal:not(.has){opacity:.55;cursor:default}\n.btCal .dn{font:700 12px/1 Archivo,sans-serif;padding:0 3px 2px}\n.btCal.today .dn{display:inline-flex;align-self:flex-start;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;border:2px solid #f08a00;padding:0}\n.btBar{display:block;font:600 8px/1.15 Archivo,sans-serif;color:#fff;background:#9aa3a9;border-radius:3px;padding:2px 3px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;hyphens:auto}\n.btBar.wk{background:#d6262b}.btBar.cx{background:#9aa3a9;color:#000}.btBar.self{background:#000}\n' + '</style>');
+  rep('function renderWochenplan(', 'const BT_BUILD = ' + JSON.stringify(viennaStamp()) + ';\n' + JS + require('fs').readFileSync(__dirname + '/beta_wk.frag.js', 'utf8') + require('fs').readFileSync(__dirname + '/beta_jz.frag.js', 'utf8') + require('fs').readFileSync(__dirname + '/beta_spogy.frag.js', 'utf8') + require('fs').readFileSync(__dirname + '/beta_doku.frag.js', 'utf8') + '\nfunction renderWochenplan(');
   rep("const tabNames = ['Dashboard','Woche','Wochenplan','Jahr','Statistik'];\n  if(isSolo){ tabNames.push('Benchmarks'); }\n  tabNames.push('Trainer');\n  if(tabNames.indexOf(state.tab) < 0) state.tab = 'Dashboard';",
-      "const tabNames = ['Woche','Jahr'];\n  if(tabNames.indexOf(state.tab) < 0) state.tab = 'Woche';");
-  rep("${state.tab==='Woche' ? renderWoche(view, isSolo, key, hasSource, srcInfo) : ''}", "${state.tab==='Jahr' ? renderJahrBeta(view, key) : renderEinheitBeta(view, isSolo, key, hasSource, srcInfo)}");
+      "const tabNames = (view.t==='a' ? ['Woche','Doku','Jahr'] : ['Woche','Jahr']);\n  if(tabNames.indexOf(state.tab) < 0) state.tab = 'Woche';");
+  rep("${state.tab==='Woche' ? renderWoche(view, isSolo, key, hasSource, srcInfo) : ''}", "${state.tab==='Jahr' ? renderJahrBeta(view, key) : (state.tab==='Doku' ? renderDokuBeta(view, key) : renderEinheitBeta(view, isSolo, key, hasSource, srcInfo))}");
   rep(`<div class="syncbar">
       <span class="dot"></span>
       <div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
@@ -349,7 +365,7 @@ function apply(html) {
       \${routeBtn(view, 'head')}`);
   rep("${state.tab==='Jahr' ? renderJahr(view, isSolo, athlete, group) : ''}", '');
   rep('wireEvents();\n  wireTrainerForm();', 'wireEvents();\n  btPost();\n  wireTrainerForm();');
-  rep("zsOpen: {}, zsSel: null,", "zsOpen: {}, zsSel: null, einMode:'day', calY:null, calM:null,");
+  rep("zsOpen: {}, zsSel: null,", "zsOpen: {}, zsSel: null, einMode:'day', calY:null, calM:null, dokMode:'cal', dokIso:null,");
   rep("(n==='Woche'?'Einheit':(n==='Wochenplan'?'Woche':n))", "(n==='Woche'?'Einheiten':(n==='Jahr'?'Jahresplanung':n))");
   rep("      </div>\n    </div>\n  `;\n}\n\nfunction wireEvents(){", "      </div>\n      <div class=\"btTrainer${btTrWide() ? ' wide' : ''}\">${renderTrainerspace(null)}${trainerSession.order.length ? `<div><a href=\"${BT_UEB}\" target=\"_blank\" rel=\"noopener\" style=\"display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:${AM};color:#fff;font:600 12px/1 Archivo,sans-serif;white-space:nowrap\">Übungssammlung</a></div>` : ''}</div>\n    </div>\n  `;\n}\n\nfunction wireEvents(){");
   rep("${gid==='SPOGY Gruppe' ? spogyDayOverview() : ''}", "${gid==='SPOGY Gruppe' ? renderSpogyBoard() : ''}");

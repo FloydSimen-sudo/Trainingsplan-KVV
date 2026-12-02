@@ -525,6 +525,40 @@ def load_forms_doku(path, valid_names):
         by_name.setdefault(real_name, []).append(rec)
     return by_name, unmatched
 
+def build_doku_by_day(forms_by_athlete):
+    """Doku-Tab (Floyd 02.12.2026): {Name: {Datum: {mot,eb,ee,fitness,dur,load,umsetzung,ungeplant,notiz,sessions}}}
+    direkt aus 'Trainingsdoku KVV.xlsx' -- komplette Saison ab dem ersten Eintrag."""
+    out = {}
+    for name, recs in (forms_by_athlete or {}).items():
+        days = {}
+        for r in recs:
+            if r.get('date'):
+                days.setdefault(r['date'], []).append(r)
+        dd = {}
+        for dt, rs in days.items():
+            def avg(k):
+                v = [x[k] for x in rs if isinstance(x.get(k), (int, float))]
+                return round(sum(v) / len(v), 1) if v else None
+            durs = [x['dur'] for x in rs if isinstance(x.get('dur'), (int, float))]
+            loadable = [x for x in rs if isinstance(x.get('ee'), (int, float)) and isinstance(x.get('dur'), (int, float))]
+            ums = [x['umsetzung'] for x in rs if x.get('umsetzung') is not None]
+            sess = []
+            for x in sorted(rs, key=lambda x: x.get('session') or 0):
+                sess.append({'session': x.get('session'), 'mot': x.get('mot'), 'eb': x.get('eb'), 'ee': x.get('ee'),
+                             'fitness': x.get('fitness'), 'dur': x.get('dur'), 'umsetzung': x.get('umsetzung'),
+                             'ungeplant': bool(x.get('ungeplant')),
+                             'notiz': (str(x['notiz']).strip() if x.get('notiz') else None),
+                             'load': round(x['ee'] * x['dur'], 1) if (isinstance(x.get('ee'), (int, float)) and isinstance(x.get('dur'), (int, float))) else None})
+            dd[dt] = {'mot': avg('mot'), 'eb': avg('eb'), 'ee': avg('ee'), 'fitness': avg('fitness'),
+                      'dur': round(sum(durs), 2) if durs else None,
+                      'load': round(sum(x['ee'] * x['dur'] for x in loadable), 1) if loadable else None,
+                      'umsetzung': (False if False in ums else (True if ums else None)),
+                      'ungeplant': all(x.get('ungeplant') for x in rs),
+                      'sessions': sess}
+        out[name] = dd
+    return out
+
+
 def aggregate_doku_records(records):
     """Aus einer flachen Liste von Doku-Records (Forms und/oder Excel-Tage,
     jeweils mit optionalem dur=Trainingsdauer in h) die Kennzahlen fürs
@@ -2551,6 +2585,8 @@ def main():
         'SEASON_STATS': SEASON_STATS,
         'SEASON_LABEL': SEASON_LABEL,
         'SEASONS': SEASONS,
+        'DOKU': build_doku_by_day(FORMS_BY_ATHLETE),
+        'DOKU_START': DOKU_QUOTE_START,
     }
 
     js = 'window.TPDATA = ' + json.dumps(data, ensure_ascii=False, default=str) + ';\n'
