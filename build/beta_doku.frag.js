@@ -86,7 +86,7 @@ function renderDokuBeta(view, key){
   }
   return '<div id="btCalWrap"><div class="btCalHead"><button class="navBtn" data-bt="prev">‹</button><div class="btCalTitle">'+BT_MON[m]+' '+y+'</div><button class="navBtn" data-bt="next">›</button></div>'
     + '<div class="btCalGrid btCalDow">'+BT_DOW.map(x=>'<span>'+x+'</span>').join('')+'</div>'
-    + '<div class="btCalGrid">'+cells+'</div>' + btQuoteSolo(key, name) + btLoadChart(name, key) + '</div>';
+    + '<div class="btCalGrid">'+cells+'</div>' + btQuoteSolo(key, name) + '</div>';
 }
 
 // ---- Load-Verlauf letzte 12 Monate, nur dokumentierte Werte (Floyd, 02.12.2026) ----
