@@ -35,6 +35,28 @@ def parse_day(txt, fallback=None):
     if nm and nm.group(1).strip(): e['notiz'] = nm.group(1).strip()
 for p in sorted(glob.glob(os.path.join(VAULT, 'INPUT Heute', 'Archiv', 'Training – *.md'))) + [os.path.join(VAULT, 'INPUT Heute', 'Training heute.md')]:
     parse_day(read(p))
+# Excel 'Trainingsplanung 25_27' (bzw. neueste 'Trainingsplanung *.xlsx'), Reiter Einheitenplan -> hat Vorrang vor den Obsidian-Planzeilen
+import openpyxl, datetime as _dtm
+PLAN_DIR = os.path.join(os.path.expanduser('~'), 'mnt', 'Trainingspläne')
+_cands = sorted([p for p in glob.glob(os.path.join(PLAN_DIR, 'Trainingsplanung *.xlsx')) if not os.path.basename(p).startswith('~')], key=os.path.getmtime)
+PLAN_FILE = _cands[-1] if _cands else None
+if PLAN_FILE:
+    _ws = openpyxl.load_workbook(PLAN_FILE, data_only=True)['Einheitenplan']
+    _hdr = [str(_ws.cell(1, c).value or '').strip().lower() for c in range(1, _ws.max_column + 1)]
+    _ci = lambda n: _hdr.index(n) + 1 if n in _hdr else None
+    c_dat, c_th, c_so, c_ort = _ci('datum'), _ci('thema'), _ci('sonstiges'), _ci('trainingsort')
+    c_inh = [i + 1 for i, h in enumerate(_hdr) if h.startswith('inhalt')]
+    for r in range(2, _ws.max_row + 1):
+        dv = _ws.cell(r, c_dat).value
+        if not isinstance(dv, _dtm.datetime) or dv.date() < date(2025, 9, 1): continue
+        iso = dv.date().isoformat()
+        e = plan.setdefault(iso, {'items': [], 'zeit': None, 'ort': None, 'sonst': [], 'notiz': None})
+        txt = lambda c: (str(_ws.cell(r, c).value).strip() if c and _ws.cell(r, c).value not in (None, '') else None)
+        e['items'] = [t for t in (txt(c) for c in c_inh) if t]
+        e['ort'] = txt(c_ort)
+        e['sonst'] = [x for x in (('Thema: ' + txt(c_th)) if txt(c_th) else None, txt(c_so)) if x]
+        e['xl'] = True
+
 # Trainingsdoku Floyd: Eintraege je Datum
 doku = {}
 for p in sorted(glob.glob(os.path.join(VAULT, 'Trainingsdoku Floyd', '*.md'))):
@@ -65,6 +87,8 @@ for iso in sorted(set(plan) | set(doku)):
     e = plan.get(iso)
     if not e: continue
     day = weeks[key]['days'][d.weekday()]
+    if e['items'] and all(re.fullmatch(r'(rest|pause|ruhetag)', x.strip(), re.I) for x in e['items']):
+        e['sonst'] = e['sonst'] + ['Rest']; e['items'] = []
     if e['items']:
         cats = {}
         for it in e['items']:
@@ -73,6 +97,6 @@ for iso in sorted(set(plan) | set(doku)):
     day['zeit'] = e['zeit']; day['ort'] = e['ort']
     if e['sonst']: day['notiz'] = ' · '.join(e['sonst'])
     if e.get('kal') and not e['zeit']: day['sonstiges'] = 'Kalender: ' + e['kal']
-out = {'PLANS': {'a:Floyd': weeks}, 'DOKU': {'Floyd': doku}, 'SOURCE_INFO': {'a:Floyd': 'Trainingsplanung 25_26 (über Obsidian „Training heute“) · Trainingsdoku Floyd (Obsidian)'}}
+out = {'PLANS': {'a:Floyd': weeks}, 'DOKU': {'Floyd': doku}, 'SOURCE_INFO': {'a:Floyd': (os.path.basename(PLAN_FILE) + ' (Einheitenplan)' if PLAN_FILE else 'Obsidian „Training heute“') + ' · Trainingsdoku Floyd (Obsidian)'}}
 json.dump(out, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'floyd-plain.json'), 'w'), ensure_ascii=False)
-print('Floyd: Plantage', sum(1 for e in plan.values() if e['items']), '· Doku-Tage', len(doku), '· Wochen', len(weeks))
+print('Planquelle:', PLAN_FILE and os.path.basename(PLAN_FILE)); print('Floyd: Plantage', sum(1 for e in plan.values() if e['items']), '· Doku-Tage', len(doku), '· Wochen', len(weeks))
