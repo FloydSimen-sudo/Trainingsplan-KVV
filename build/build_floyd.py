@@ -41,7 +41,8 @@ PLAN_DIR = os.path.join(os.path.expanduser('~'), 'mnt', 'Trainingspläne')
 _cands = sorted([p for p in glob.glob(os.path.join(PLAN_DIR, 'Trainingsplanung *.xlsx')) if not os.path.basename(p).startswith('~')], key=os.path.getmtime)
 PLAN_FILE = _cands[-1] if _cands else None
 if PLAN_FILE:
-    _ws = openpyxl.load_workbook(PLAN_FILE, data_only=True)['Einheitenplan']
+    import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import plans_einzel as _pe
+    _wb = openpyxl.load_workbook(PLAN_FILE, data_only=True); _ws = _wb['Einheitenplan']; _theme = _pe._theme_colors(_wb)
     _hdr = [str(_ws.cell(1, c).value or '').strip().lower() for c in range(1, _ws.max_column + 1)]
     _ci = lambda n: _hdr.index(n) + 1 if n in _hdr else None
     c_dat, c_th, c_so, c_ort = _ci('datum'), _ci('thema'), _ci('sonstiges'), _ci('trainingsort')
@@ -53,6 +54,7 @@ if PLAN_FILE:
         e = plan.setdefault(iso, {'items': [], 'zeit': None, 'ort': None, 'sonst': [], 'notiz': None})
         txt = lambda c: (str(_ws.cell(r, c).value).strip() if c and _ws.cell(r, c).value not in (None, '') else None)
         e['items'] = [t for t in (txt(c) for c in c_inh) if t]
+        e['cols'] = {txt(c): _pe._fill_hex(_ws.cell(r, c), _theme) for c in c_inh if txt(c)}
         e['ort'] = txt(c_ort)
         e['sonst'] = [x for x in (('Thema: ' + txt(c_th)) if txt(c_th) else None, txt(c_so)) if x]
         e['xl'] = True
@@ -92,7 +94,7 @@ for iso in sorted(set(plan) | set(doku)):
     if e['items']:
         cats = {}
         for it in e['items']:
-            cats.setdefault('Athletik + Mentales' if ATH.search(it) else 'Physis Klettern', []).append({'ex': it, 'match': None, 'explicitTime': None, 'red': False})
+            cats.setdefault('Athletik + Mentales' if ATH.search(it) else 'Physis Klettern', []).append({'ex': it, 'match': None, 'explicitTime': None, 'red': False, 'col': ((e.get('cols') or {}).get(it) or None)})
         day['sessions'] = [{'name': 'Session 1', 'time': (e['zeit'] or '').split('-')[0].split('–')[0] or '', 'ort': e['ort'], 'cats': [{'name': n, 'items': v} for n, v in cats.items()], 'notiz': None}]
     day['zeit'] = e['zeit']; day['ort'] = e['ort']
     if e['sonst']: day['notiz'] = ' · '.join(e['sonst'])
