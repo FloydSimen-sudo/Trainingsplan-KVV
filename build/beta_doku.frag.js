@@ -56,6 +56,12 @@ function renderDokuDay(name){
   if(!rec){ return h + '<div class="dashed">Für diesen Tag wurde keine Doku abgegeben.</div></div>'; }
   const ss = (rec.sessions && rec.sessions.length) ? rec.sessions : [rec];
   ss.forEach(s=>{
+    const hasNum = ['mot','eb','ee','fitness','dur','load'].some(k=>typeof s[k]==='number');
+    if(!hasNum){
+      h += '<div class="dokuBlock"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="font:700 14px/1.25 Archivo,sans-serif">'+esc(s.titel || (s.session ? 'Session '+s.session : 'Doku'))+'</span>'+(s.bereich ? '<span class="btTag ok">'+esc(s.bereich)+'</span>' : '')+'</div>'
+        + '<div class="noteBlock btDokNote"><span class="l">Notiz</span><span class="t">'+(s.notiz ? esc(s.notiz) : '-')+'</span></div></div>';
+      return;
+    }
     h += '<div class="dokuBlock">'
       + '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="font:700 14px/1.2 Archivo,sans-serif">'+(s.session ? 'Session '+s.session : 'Doku')+'</span>'
       + (s.ungeplant ? '<span class="btTag">Ungeplantes Training</span>' : (s.umsetzung===true ? '<span class="btTag ok">Plan umgesetzt</span>' : (s.umsetzung===false ? '<span class="btTag no">Plan nicht umgesetzt</span>' : ''))) + '</div>'
@@ -144,4 +150,38 @@ function btLoadChart(name, key){
     + (nW ? '' : '<div class="btQF"><b>Noch keine dokumentierten Load-Werte</b> in den letzten 12 Monaten.</div>')
     + '<div class="btLoadScroll">'+svg+'</div>'
     + '<div class="btQF">Wochen-Load nur aus der Trainingsdoku (Intensität × Dauer bzw. eingetragener Load) – nichts aus dem Trainingsplan geschätzt. '+nW+' Wochen mit Load, '+nDoc+' Wochen mit Doku. Orange Marke = Doku ohne Dauer/Intensität, Lücke = keine Doku. Gestrichelt: Wettkämpfe (rot), Trainingslager/Fels (grün), Testungen (blau), Sonstiges (grau) laut Jahresplan.</div></div>';
+}
+
+// ---- Floyd-Seite: eigenes Training, separat verschluesselt (floyd-data.enc.js), Floyd 07.12.2026 ----
+const BT_FLOYD = {ok:false, ask:false, msg:'', busy:false};
+function btFloydBox(){
+  if(!window.FLOYD_ENC) return '';
+  if(BT_FLOYD.ask && !BT_FLOYD.ok){
+    return '<div class="btFloydAsk"><input id="btFloydPw" type="password" autocomplete="off" placeholder="Passwort Floyd"'+(BT_FLOYD.busy?' disabled':'')+'><button data-bt="floydGo"'+(BT_FLOYD.busy?' disabled':'')+'>'+(BT_FLOYD.busy?'…':'Öffnen')+'</button>'+(BT_FLOYD.msg?'<span class="m">'+esc(BT_FLOYD.msg)+'</span>':'')+'</div>';
+  }
+  return '<div><button class="btFloydBtn" data-bt="floyd">Floyd</button></div>';
+}
+async function btFloydDecrypt(pw){
+  const enc = window.FLOYD_ENC; if(!enc) return null;
+  try{
+    const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), {name:'PBKDF2'}, false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64ToBytes(enc.salt), iterations:enc.iterations, hash:enc.hash||'SHA-256'}, keyMat, {name:'AES-GCM', length:256}, false, ['decrypt']);
+    const buf = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64ToBytes(enc.iv)}, key, b64ToBytes(enc.ct));
+    return JSON.parse(new TextDecoder().decode(buf));
+  }catch(e){ return null; }
+}
+function btFloydOpen(){
+  const t = new Date(); const wk = getISOWeek(t);
+  setState({view:{t:'a', id:'Floyd'}, tab:'Woche', einMode:'day', year:wk.year, kw:wk.kw, day:(t.getDay()+6)%7, picker:false, dokMode:'cal'});
+}
+async function btFloydTry(){
+  const inp = document.getElementById('btFloydPw'); const pw = inp ? inp.value : '';
+  if(!pw) return;
+  BT_FLOYD.busy = true; BT_FLOYD.msg = ''; render();
+  const data = await btFloydDecrypt(pw.trim());
+  BT_FLOYD.busy = false;
+  if(!data){ BT_FLOYD.msg = 'Passwort nicht erkannt.'; render(); return; }
+  Object.assign(D.PLANS, data.PLANS || {}); D.DOKU = D.DOKU || {}; Object.assign(D.DOKU, data.DOKU || {}); Object.assign(D.SOURCE_INFO, data.SOURCE_INFO || {});
+  BT_FLOYD.ok = true; BT_FLOYD.ask = false;
+  btFloydOpen();
 }
