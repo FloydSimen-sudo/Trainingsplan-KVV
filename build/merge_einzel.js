@@ -81,5 +81,10 @@ if(cur.LOADW) prev.LOADW=cur.LOADW;
 const _p=n=>String(n).padStart(2,'0');
 {const f=new Intl.DateTimeFormat('de-AT',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).reduce((o,x)=>(o[x.type]=x.value,o),{});
 prev.GENERATED=f.day+'.'+f.month+'.'+f.year+', '+f.hour+':'+f.minute;}
+
+// Einheiten nur bis zum Stichtag (build/plan_until.json, Floyd 09.12.2026: bis KW52)
+try{ const PU=JSON.parse(fs.readFileSync('build/plan_until.json','utf8')).until; if(PU){ let n=0;
+  for(const k of Object.keys(prev.PLANS||{})){ if(!/^[ag]:/.test(k)) continue; for(const wk of Object.keys(prev.PLANS[k])){ const w=prev.PLANS[k][wk]; const d0=(w&&w.days&&w.days[0]&&w.days[0].date)||''; if(d0 && d0>PU){ delete prev.PLANS[k][wk]; n++; } } }
+  console.log('Wochen nach '+PU+' ausgeblendet: '+n); } }catch(e){}
 fs.writeFileSync('tp-data.js','window.TPDATA = '+JSON.stringify(prev)+';\n');
 console.log('Vergangene Tage mit altem Inhalt:',keptPast,' neu zusammengesetzte Tage:',newDays);
