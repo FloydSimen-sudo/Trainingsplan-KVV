@@ -33,8 +33,8 @@ const _p=n=>String(n).padStart(2,'0');
 prev.GENERATED=f.day+'.'+f.month+'.'+f.year+', '+f.hour+':'+f.minute;}
 
 // Einheiten nur bis zum Stichtag (build/plan_until.json, Floyd 09.12.2026: bis KW52)
-try{ const PU=JSON.parse(fs.readFileSync('build/plan_until.json','utf8')).until; if(PU){ let n=0;
-  for(const k of Object.keys(prev.PLANS||{})){ if(!/^[ag]:/.test(k)) continue; for(const wk of Object.keys(prev.PLANS[k])){ const w=prev.PLANS[k][wk]; const d0=(w&&w.days&&w.days[0]&&w.days[0].date)||''; if(d0 && d0>PU){ delete prev.PLANS[k][wk]; n++; } } }
+try{ const PUJ=JSON.parse(fs.readFileSync('build/plan_until.json','utf8')), PU=PUJ.until, PUX=PUJ.except||[]; if(PU){ let n=0;
+  for(const k of Object.keys(prev.PLANS||{})){ if(!/^[ag]:/.test(k) || PUX.indexOf(k)>=0) continue; for(const wk of Object.keys(prev.PLANS[k])){ const w=prev.PLANS[k][wk]; const d0=(w&&w.days&&w.days[0]&&w.days[0].date)||''; if(d0 && d0>PU){ delete prev.PLANS[k][wk]; n++; } } }
   console.log('Wochen nach '+PU+' ausgeblendet: '+n); } }catch(e){}
 fs.writeFileSync('tp-data.js','window.TPDATA = '+JSON.stringify(prev)+';\n');
 console.log('Gruppen',GKEYS.join(','),'aktualisiert; Orte aus Kalender gesetzt',setN,'geleert',clrN);
