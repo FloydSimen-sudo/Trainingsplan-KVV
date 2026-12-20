@@ -10,7 +10,7 @@ import plans2027
 DOW = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 ABBR = {'mo': 0, 'di': 1, 'mi': 2, 'do': 3, 'fr': 4, 'sa': 5, 'so': 6}
 CATS = ['Theorie', 'Aufwärmen', 'Motorik', 'Technikfokus', 'Technik/Taktik', 'Physis Klettern',
-        'Athletik + Mentales', 'Spezial']
+        'Athletik + Mentales', 'Spezial', 'Sonstiges']
 START_DATE = date(2026, 11, 2)
 JP_START = date(2026, 9, 7)  # KW37/2026 = Spalte E
 
@@ -47,6 +47,7 @@ ROWMAP = [
     ('spezial', 'Spezial', 1, 'every'),
     ('ernährung', 'Spezial', 1, 'every'),
     ('gla', 'Athletik + Mentales', 1, None),
+    ('sonstiges', 'Sonstiges', 1, None),   # Zeilen 'Sonstiges 1/2' ganz unten (Beschriftung in Spalte A, Tag in D), Floyd 20.12.2026
     # WK-Sim: nur zur Planung fuer Floyd, wird NICHT in die App uebernommen (Floyd, 16.11.2026)
 ]
 DATE_RE = re.compile(r'(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{2,4})?')
@@ -148,7 +149,11 @@ def _rows(ws, wb=None):
     for r in range(1, ws.max_row + 1):
         lab = _t(ws.cell(r, 3).value)
         if not lab:
-            continue
+            _la = _t(ws.cell(r, 1).value)
+            if r > 14 and re.match(r'^sonstiges\s*\d', _la, re.I):
+                lab = _la
+            else:
+                continue
         l = lab.lower()
         if l.replace('-', ' ').startswith('wk sim'):
             continue
