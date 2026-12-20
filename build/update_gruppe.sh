@@ -2,6 +2,7 @@
 # Aktualisiert NUR eine Gruppe. Aufruf im Repo-Hauptordner: TP_PASSWORD=... bash build/update_gruppe.sh "g:U15 II"
 set -e
 export GKEY="$1"
+python3 build/check_excel.py
 export TP_TMP=$(mktemp -d "$HOME/tpupd.XXXXXX")
 git show HEAD:tp-data.enc.js > "$TP_TMP/prev.enc.js"
 (cd build && for i in 1 2 3; do python3 build_tpdata_v2.py >/dev/null 2>&1 && break; sleep 10; done)
