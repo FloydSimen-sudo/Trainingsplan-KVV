@@ -13,6 +13,18 @@ module.exports = function postfix(D){
     a.sessions = [];
     console.log('Inhalte verschoben', mv.key, mv.from, '->', mv.to, '('+src.length+')');
   });
+  // Nur eine Disziplin pro Tag (Mehrheit der Klettereinhalte entscheidet)
+  const OD = cfg.oneDisc && cfg.oneDisc.dates || [];
+  if(OD.length){ const LEAD = /lead|seil|einfachl|einzell|doppell|route|rotpunkt|\bRP\b|onsight|flash.*route|dauerklett/i, WALL = ['Technik/Taktik','Technikfokus','Physis Klettern'];
+    Object.keys(D.PLANS).filter(k=>k.startsWith('a:')).forEach(k=>Object.values(D.PLANS[k]).forEach(w=>(w.days||[]).forEach(d=>{
+      if(!d || OD.indexOf(d.date)<0) return;
+      const all = (d.sessions||[]).flatMap(s=>(s.cats||[]).filter(c=>WALL.indexOf(c.name)>=0).flatMap(c=>c.items||[]));
+      const nL = all.filter(it=>LEAD.test(it.ex||'')).length, nB = all.length - nL; if(!nL || !nB) return;
+      const dropLead = nB >= nL; let n = 0;
+      (d.sessions||[]).forEach(s=>(s.cats||[]).forEach(c=>{ if(WALL.indexOf(c.name)<0) return; const before = c.items.length; c.items = c.items.filter(it=>LEAD.test(it.ex||'') ? !dropLead : dropLead); n += before - c.items.length; }));
+      console.log('Nur '+(dropLead?'Boulder':'Lead')+':', k, d.date, '('+n+' entfernt)');
+    })));
+  }
   const S = cfg.selbst; if(S){ let n = 0;
     Object.keys(D.PLANS).filter(k=>k.startsWith(S.prefix||'a:')).forEach(k=>Object.values(D.PLANS[k]).forEach(w=>(w.days||[]).forEach(d=>{
       if(!d || !d.date || d.date < S.from || d.date > S.to) return;
