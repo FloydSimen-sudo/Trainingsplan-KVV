@@ -13,6 +13,13 @@ module.exports = function postfix(D){
     a.sessions = [];
     console.log('Inhalte verschoben', mv.key, mv.from, '->', mv.to, '('+src.length+')');
   });
+  // Einzelne Inhalte an bestimmten Tagen weglassen
+  (cfg.drop||[]).forEach(dr=>{ const re = new RegExp(dr.match, 'i'); Object.values(D.PLANS[dr.key]||{}).forEach(w=>(w.days||[]).forEach(d=>{
+    if(!d || (dr.dates||[]).indexOf(d.date)<0) return; let n = 0;
+    (d.sessions||[]).forEach(s=>(s.cats||[]).forEach(c=>{ const b0 = c.items.length; c.items = c.items.filter(it=>!re.test(it.ex||'')); n += b0 - c.items.length; }));
+    d.sessions = (d.sessions||[]).filter(s=>(s.cats||[]).some(c=>c.items.length));
+    if(n) console.log('Weggelassen', dr.key, d.date, n);
+  })); });
   // Nur eine Disziplin pro Tag (Mehrheit der Klettereinhalte entscheidet)
   const OD = cfg.oneDisc && cfg.oneDisc.dates || [];
   if(OD.length){ const LEAD = /lead|seil|einfachl|einzell|doppell|route|rotpunkt|\bRP\b|onsight|flash.*route|dauerklett/i, WALL = ['Technik/Taktik','Technikfokus','Physis Klettern'];

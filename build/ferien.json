@@ -23,5 +23,17 @@
    "2026-12-25"
   ],
   "note": "Floyd 20.12.2026: an diesen Tagen nur Boulder- ODER Lead-Inhalte (Mehrheit gewinnt)"
- }
+ },
+ "drop": [
+  {
+   "key": "a:Mariella Vierhauser",
+   "dates": [
+    "2026-12-25",
+    "2027-01-01",
+    "2027-01-08"
+   ],
+   "match": "^Jule",
+   "note": "Floyd 20.12.2026: Jule-Freitagstermine bei Mariella in den Ferien weglassen"
+  }
+ ]
 }
