@@ -273,7 +273,7 @@ def compose(path, make_item, cal, today=None, pause=True, disc=None):
             cc = ws.cell(rw['r'], c)
             raw = cc.value
             txt = _t(raw)
-            if not txt or txt.lower() in SKIP:
+            if not txt or txt.lower() in SKIP or re.fullmatch(r'\d+(?:[.,]\d+)?', txt.strip()):   # reine Zahl = Minuten, kein Inhalt
                 continue
             red = plans2027._is_red_font(cc)
             _mv = ws.cell(rw['r'], c - 1).value if paired else None
