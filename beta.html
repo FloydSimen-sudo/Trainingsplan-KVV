@@ -544,12 +544,12 @@ function applyTPData(data){
 // betroffenen Gruppe; die Excel-Quelle bleibt unveraendert (Floyd wollte
 // bewusst seinen Namen statt des urspruenglichen Trainers sehen).
 const ROTATION_OVERRIDE = {
-  'U13 I': { '2026-09-16': 'Floyd', '2026-09-30': 'Floyd', '2026-11-25': 'Floyd' },
-  'U9':    { '2026-09-23': 'Floyd', '2026-10-21': 'Floyd', '2026-11-18': 'Floyd' },
-  'U13II': { '2026-10-02': 'Floyd', '2026-11-06': 'Floyd', '2026-12-04': 'Floyd' },
-  'U11II': { '2026-10-06': 'Floyd', '2026-10-09': 'Kathi', '2026-11-13': 'Floyd + Kathi', '2026-12-11': 'Floyd' },  // KW41: Floyd uebernimmt Di (statt Jo), Kathi Fr wie gewohnt (Floyd, 01.10.)
+  'U13 I': { '2026-09-16': 'Floyd', '2026-09-30': 'Floyd', '2026-11-25': 'Floyd', '2027-01-27': 'Floyd', '2027-02-24': 'Floyd', '2027-03-17': 'Floyd'},
+  'U9':    { '2026-09-23': 'Floyd', '2026-10-21': 'Floyd', '2026-11-18': 'Floyd', '2027-01-13': 'Floyd', '2027-02-10': 'Floyd', '2027-03-10': 'Floyd'},
+  'U13II': { '2026-10-02': 'Floyd', '2026-11-06': 'Floyd', '2026-12-04': 'Floyd', '2027-01-29': 'Floyd', '2027-02-26': 'Floyd', '2027-03-19': 'Floyd'},
+  'U11II': { '2026-10-06': 'Floyd', '2026-10-09': 'Kathi', '2026-11-13': 'Floyd + Kathi', '2026-12-11': 'Floyd', '2027-01-22': 'Floyd', '2027-02-12': 'Floyd', '2027-03-12': 'Floyd'},  // KW41: Floyd uebernimmt Di (statt Jo), Kathi Fr wie gewohnt (Floyd, 01.10.)
   'U15 II': { '2026-10-05': 'Jo' },  // KW41: Jo uebernimmt U15 II am Mo im Tausch (Floyd, 01.10.)
-  'U11I':  { '2026-10-16': 'Nemo', '2026-10-23': 'Floyd', '2026-12-18': 'Floyd' },  // Floyd 12.10.: Nemo trainiert am Fr 16.10. (Excel sagt noch 'Floyd (voraussichtlich)')
+  'U11I':  { '2026-10-16': 'Nemo', '2026-10-23': 'Floyd', '2026-12-18': 'Floyd', '2027-01-08': 'Floyd', '2027-01-15': 'Floyd', '2027-02-05': 'Floyd', '2027-02-19': 'Floyd', '2027-03-05': 'Floyd', '2027-04-02': 'Floyd', '2027-01-22': 'Kathi', '2027-02-12': 'Kathi', '2027-03-12': 'Kathi', '2027-01-29': 'Martin', '2027-02-26': 'Martin'},  // Floyd 12.10.: Nemo trainiert am Fr 16.10. (Excel sagt noch 'Floyd (voraussichtlich)')
 };
 // Regulaere/r Trainer:in je Gruppe (fuer die Anzeige "Floyd statt X" in der
 // Rotation-Ansicht) -- Quelle: v9-Herleitung (build_rotation_pdf_v9.py).
@@ -587,6 +587,20 @@ const ROTATION_PLAN = {
     { kw: 49, range: '30.11.\u201306.12.', event: 'normal', entries: [ {group:'U13 II', gid:'U13II', day:'Fr', trainer:'Floyd'} ] },
     { kw: 50, range: '07.12.\u201313.12.', event: 'Kombitraining', entries: [ {group:'U11 II', gid:'U11II', day:'Fr', trainer:'Floyd'} ] },
     { kw: 51, range: '14.12.\u201320.12.', event: 'normal', entries: [ {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd'} ] },
+    // Rotation 3 Q1 2027 (Floyd, 22.12.2026; Quelle: Rotation U9-U13/Rotation 3 Q1 2027.pdf)
+    { kw: 1, range: '04.01.–10.01.', event: 'Floyd abwesend', entries: [ {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd', chip:'08.01. · Floyd statt Nemo – Vertretung nötig'} ] },
+    { kw: 2, range: '11.01.–17.01.', event: 'KVÖ-Forum (Fr) · NTP IBK', entries: [ {group:'U9', gid:'U9', day:'Mi', trainer:'Floyd', chip:'13.01. · Floyd statt Florian'}, {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd', chip:'15.01. · Floyd statt Nemo – Vertretung nötig'} ] },
+    { kw: 3, range: '18.01.–24.01.', event: 'Testung Kaja · TL C-Kader IBK', entries: [ {group:'U11 II', gid:'U11II', day:'Fr', trainer:'Floyd', chip:'22.01. · Floyd statt Kathi – Kathi übernimmt U11 I'} ] },
+    { kw: 4, range: '25.01.–31.01.', event: 'Sparta Fight · PF Youth L’Entrepot', entries: [ {group:'U13 I', gid:'U13 I', day:'Mi', trainer:'Floyd', chip:'27.01. · Floyd statt Andi'}, {group:'U13 II', gid:'U13II', day:'Fr', trainer:'Floyd', chip:'29.01. · Floyd statt Martin – Martin übernimmt U11 I'} ] },
+    { kw: 5, range: '01.02.–07.02.', event: 'Quadrell · Malmsheim?', entries: [ {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd', chip:'05.02. · Floyd statt Nemo'} ] },
+    { kw: 6, range: '08.02.–14.02.', event: 'PF Youth Bouba Baden · TL Tessin ab Sa', entries: [ {group:'U9', gid:'U9', day:'Mi', trainer:'Floyd', chip:'10.02. · Floyd statt Florian'}, {group:'U11 II', gid:'U11II', day:'Fr', trainer:'Floyd', chip:'12.02. · Floyd statt Kathi – Kathi übernimmt U11 I'} ] },
+    { kw: 7, range: '15.02.–21.02.', event: 'TL Tessin · Semesterferien', entries: [ {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd', chip:'19.02. · Floyd statt Nemo – Vertretung nötig'} ] },
+    { kw: 8, range: '22.02.–28.02.', event: 'A-Cup Graz', entries: [ {group:'U13 I', gid:'U13 I', day:'Mi', trainer:'Floyd', chip:'24.02. · Floyd statt Andi'}, {group:'U13 II', gid:'U13II', day:'Fr', trainer:'Floyd', chip:'26.02. · Floyd statt Martin – Martin übernimmt U11 I'} ] },
+    { kw: 9, range: '01.03.–07.03.', event: 'ÖSTM + A-Cup Salzburg (Fr ab Nachmittag)', entries: [ {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd', chip:'05.03. · Floyd statt Nemo – Vertretung nötig'} ] },
+    { kw: 10, range: '08.03.–14.03.', event: 'Floyd: keine Sa-Termine', entries: [ {group:'U9', gid:'U9', day:'Mi', trainer:'Floyd', chip:'10.03. · Floyd statt Florian'}, {group:'U11 II', gid:'U11II', day:'Fr', trainer:'Floyd', chip:'12.03. · Floyd statt Kathi – Kathi übernimmt U11 I'} ] },
+    { kw: 11, range: '15.03.–21.03.', event: 'Smove Kempten', entries: [ {group:'U13 I', gid:'U13 I', day:'Mi', trainer:'Floyd', chip:'17.03. · Floyd statt Andi'}, {group:'U13 II', gid:'U13II', day:'Fr', trainer:'Floyd', chip:'19.03. · Floyd statt Martin'} ] },
+    { kw: 12, range: '22.03.–28.03.', event: 'Osterferien', entries: [  ] },
+    { kw: 13, range: '29.03.–04.04.', event: 'A-Cup Mitterdorf', entries: [ {group:'U11 I', gid:'U11I', day:'Fr', trainer:'Floyd', chip:'02.04. · Floyd statt Nemo'} ] },
   ]
 };
 
@@ -774,7 +788,7 @@ function dayHint(key, day){
   if(!key || key.indexOf('g:')!==0 || key==='g:SPOGY Gruppe') return '';
   return `<div class="noteBlock"><span class="l">Hinweis</span><span class="t trainerNote">${esc(DAY_HINTS[day.date])}</span></div>`;
 }
-const BT_BUILD = "22.12.2026, 11:18";
+const BT_BUILD = "22.12.2026, 11:54";
 
 const BT_COL = {Bouldern:'#0090c9', Lead:'#78b83f', Speed:'#c9a227'};
 const BT_UEB = 'https://kletternvorarlberg-my.sharepoint.com/:x:/g/personal/floyd_simen_klettern-vorarlberg_at/IQC9XgUg3engR7KFVrcHcok8AZ1cxB0C8wP0TQrGWXO8Y18?e=onBkcG';
@@ -2391,7 +2405,7 @@ function renderRotation(){
   return `
     <div style="display:flex;flex-direction:column;gap:4px">
       <span class="sectionTitle">Landestrainer-Rotation</span>
-      <span class="subMeta">FLOYD \u00dcBERNIMMT TURNUSM\u00c4SSIG · KW 38\u201350 / 2026</span>
+      <span class="subMeta">FLOYD \u00dcBERNIMMT TURNUSM\u00c4SSIG · KW 38/2026\u201313/2027</span>
     </div>
     ${weekCards}
   `;
